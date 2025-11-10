@@ -1,7 +1,3 @@
-# app.py
-# Streamlit — Tsetlin LA Stationary Distribution (8 states)
-# Run: pip install streamlit plotly
-#      streamlit run app.py
 
 import streamlit as st
 import numpy as np
@@ -10,9 +6,8 @@ from dataclasses import dataclass
 from typing import List
 
 
-# ------------------------------
-# Math: exact formula from your slide
-# ------------------------------
+# VISIT https://thomshetland.github.io/tm-assignment3/ TO SEE IT
+
 @dataclass
 class Params:
     s: float
@@ -38,7 +33,6 @@ def stationary_distribution(prm: Params) -> np.ndarray:
     s     = prm.s
     A     = prm.A
 
-    # EXACTLY as per your provided calculation:
     pi1 = (P_Y**4) *            (PnL_Y**7)
     pi2 = (P_Y**3) *            (PnL_Y**6) *    (s**1) * (A)
     pi3 = (P_Y**2) *            (PnL_Y**5) *    (s**2) * (A**2)
@@ -54,17 +48,13 @@ def stationary_distribution(prm: Params) -> np.ndarray:
         return np.full(8, 1/8.0)
     return pis / pis_sum
 
-
-# ------------------------------
-# Styling
-# ------------------------------
 st.set_page_config(
     page_title="Tsetlin LA — Stationary Distribution",
     page_icon="🧠",
     layout="wide",
 )
 
-# Animated gradient background + glass card
+
 st.markdown("""
 <style>
 /* Background gradient animation */
@@ -134,15 +124,11 @@ st.markdown("<div class='glass'>", unsafe_allow_html=True)
 st.title("🧠 Tsetlin Machine — Stationary Distribution (8 States)")
 st.markdown("Drag the sliders. The bars respond **instantly** with soft animations.")
 
-# ------------------------------
-# Controls (left) & Chart (right)
-# ------------------------------
 left, right = st.columns([0.6, 1.4], gap="large")
 
 with left:
     st.subheader("Parameters")
 
-    # Preset chips
     c1, c2, c3, c4, c5 = st.columns(5)
     presets = {
         "Balanced":       dict(s=12.0, p_y=0.5,  p_l_y=0.5,  p_nl_ny=0.5),
