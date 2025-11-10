@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tsetlin Machine — Stationary Distribution (8 States)</title>
+  <meta name="description" content="Interactive visualization of the stationary distribution over 8 states for a Tsetlin Machine-like learning automaton." />
+  <link rel="preconnect" href="https://cdn.plot.ly" />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
+  <style>
+    :root {
+      --bg-1: #0f172a; /* slate-900 */
+      --bg-2: #1e293b; /* slate-800 */
+      --bg-3: #111827; /* gray-900  */
+      --text: #e5e7eb; /* gray-200 */
+      --muted: #cbd5e1; /* slate-300 */
+      --border: rgba(255,255,255,0.12);
+      --card: rgba(255,255,255,0.06);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--muted);
+      background: linear-gradient(120deg, var(--bg-1), var(--bg-2), var(--bg-3));
+      background-size: 300% 300%;
+      animation: moveBg 18s ease infinite;
+    }
+
+    @keyframes moveBg {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .glass {
+      background: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.35);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 20px;
+      padding: 24px;
+    }
+
+    h1, h2, h3 { color: var(--text); margin: 0 0 8px; }
+    p { margin: 0 0 16px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(260px, 0.8fr) 1.2fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .row { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+    .chip {
+      background: rgba(255,255,255,0.12);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+    .chip:hover { background: rgba(255,255,255,0.2); }
+
+    .field { margin: 12px 0; }
+    .field label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; color: var(--text); font-weight: 600; }
+    .field output { font-variant-numeric: tabular-nums; color: var(--muted); }
+    input[type="range"] { width: 100%; }
+
+    .toggle {
+      display: inline-flex; align-items: center; gap: 8px; margin: 8px 0 4px;
+      cursor: pointer; user-select: none;
+    }
+
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-top: 8px; }
+    @media (max-width: 520px) { .kpis { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+
+    .kpi { border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; background: rgba(255,255,255,0.04); }
+    .kpi .label { font-size: 12px; color: #cbd5e1; }
+    .kpi .value { font-size: 18px; color: var(--text); font-weight: 700; }
+
+    .table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    .table th, .table td { border-bottom: 1px solid rgba(255,255,255,0.08); padding: 8px 6px; text-align: left; }
+    .table th { color: var(--text); font-weight: 700; }
+
+    .btn {
+      color: #0b1020;
+      background: linear-gradient(135deg, #A7F3D0 0%, #60A5FA 100%);
+      border: none; border-radius: 12px; padding: 9px 14px; font-weight: 800;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.25);
+      cursor: pointer;
+    }
+    .btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+
+    .rowline { height: 1px; background: rgba(255,255,255,0.12); margin: 12px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="glass">
+      <h1>🧠 Tsetlin Machine — Stationary Distribution (8 States)</h1>
+      <p>Drag the sliders. The bars respond <strong>instantly</strong> with soft animations.</p>
+
+      <div class="grid">
+        <!-- Left controls -->
+        <section>
+          <h2 style="margin-top:4px">Parameters</h2>
+
+          <div class="presets" id="presets">
+            <button class="chip" data-preset="Balanced">Balanced</button>
+            <button class="chip" data-preset="Strict s">Strict s</button>
+            <button class="chip" data-preset="Rare Y">Rare Y</button>
+            <button class="chip" data-preset="Noisy ¬Y">Noisy ¬Y</button>
+            <button class="chip" data-preset="Deterministic">Deterministic</button>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label>Specificity (s) <output id="sVal"></output></label>
+              <input id="s" type="range" min="1" max="25" step="0.1" value="15" />
+            </div>
+            <div class="field">
+              <label>P(Y) <output id="pyVal"></output></label>
+              <input id="py" type="range" min="0" max="1" step="0.01" value="0.18" />
+            </div>
+            <div class="field">
+              <label>P(L | Y) <output id="plyVal"></output></label>
+              <input id="ply" type="range" min="0" max="1" step="0.01" value="0.07" />
+            </div>
+            <div class="field">
+              <label>P(¬L | ¬Y) <output id="pnlnyVal"></output></label>
+              <input id="pnlny" type="range" min="0" max="1" step="0.01" value="0.99" />
+            </div>
+          </div>
+
+          <label class="toggle">
+            <input type="checkbox" id="vivid" checked />
+            <span>Use vivid palette</span>
+          </label>
+
+          <div class="rowline"></div>
+
+          <h3>Quick Stats</h3>
+          <div class="kpis">
+            <div class="kpi"><div class="label">A = P(L|Y)P(Y) + P(¬L|¬Y)P(¬Y)</div><div class="value" id="kA">–</div></div>
+            <div class="kpi"><div class="label">P(¬L|Y)</div><div class="value" id="kPnLY">–</div></div>
+            <div class="kpi"><div class="label">P(¬Y)</div><div class="value" id="kPnY">–</div></div>
+            <div class="kpi"><div class="label">Σπᵢ</div><div class="value" id="kSum">–</div></div>
+          </div>
+
+          <div style="margin-top:12px">
+            <button class="btn" id="copyLink">Share current settings</button>
+          </div>
+        </section>
+
+        <!-- Right chart -->
+        <section>
+          <div id="chart" style="width:100%;height:480px"></div>
+          <h3>Normalized π values</h3>
+          <table class="table" id="piTable"></table>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---- Presets (mirrors your Streamlit app) ----
+    const PRESETS = {
+      "Balanced":       { s: 12.0, p_y: 0.5,  p_l_y: 0.5,  p_nl_ny: 0.5 },
+      "Strict s":       { s: 22.0, p_y: 0.3,  p_l_y: 0.2,  p_nl_ny: 0.9 },
+      "Rare Y":         { s: 15.0, p_y: 0.1,  p_l_y: 0.6,  p_nl_ny: 0.95 },
+      "Noisy ¬Y":       { s: 10.0, p_y: 0.4,  p_l_y: 0.5,  p_nl_ny: 0.55 },
+      "Deterministic":  { s: 25.0, p_y: 0.9,  p_l_y: 0.95, p_nl_ny: 0.95 }
+    };
+
+    // ---- State ----
+    const $ = (id) => document.getElementById(id);
+    const state = {
+      s: 15.0,
+      p_y: 0.18,
+      p_l_y: 0.07,
+      p_nl_ny: 0.99,
+      vivid: true
+    };
+
+    // Try reading query params to restore state
+    (function restoreFromURL(){
+      const params = new URLSearchParams(location.search);
+      for (const key of ["s","p_y","p_l_y","p_nl_ny","vivid"]) {
+        if (params.has(key)) {
+          let v = params.get(key);
+          state[key] = key === "vivid" ? v === "1" : Number(v);
+        }
+      }
+      $("s").value = state.s;
+      $("py").value = state.p_y;
+      $("ply").value = state.p_l_y;
+      $("pnlny").value = state.p_nl_ny;
+      $("vivid").checked = !!state.vivid;
+    })();
+
+    // ---- Math (ported 1:1 from your Python) ----
+    function stationaryDistribution({s, p_y, p_l_y, p_nl_ny}) {
+      const P_Y = p_y;
+      const P_LY = p_l_y;
+      const PnL_Y = 1 - p_l_y;
+      const A = p_l_y * p_y + p_nl_ny * (1 - p_y);
+
+      const pi1 = (P_Y**4) *            (PnL_Y**7);
+      const pi2 = (P_Y**3) *            (PnL_Y**6) *    (s**1) * (A);
+      const pi3 = (P_Y**2) *            (PnL_Y**5) *    (s**2) * (A**2);
+      const pi4 = (P_Y**1) *            (PnL_Y**4) *    (s**3) * (A**3);
+      const pi5 =                       (PnL_Y**3) *    (s**4) * (A**4);
+      const pi6 =           (P_LY**1) * (PnL_Y**2) *    (s**5) * (A**4);
+      const pi7 =           (P_LY**2) * (PnL_Y**1) *    (s**6) * (A**4);
+      const pi8 =           (P_LY**3) *                 (s**7) * (A**4);
+
+      let arr = [pi1,pi2,pi3,pi4,pi5,pi6,pi7,pi8].map(Number);
+      const sum = arr.reduce((a,b)=>a+b,0);
+      if (!isFinite(sum) || sum === 0) return new Array(8).fill(1/8);
+      return arr.map(v=>v/sum);
+    }
+
+    // ---- Plotly setup ----
+    const bars_color_light = [
+      "#9AE6B4", "#86EFAC", "#7DD3FC", "#93C5FD",
+      "#C4B5FD", "#F0ABFC", "#FDBA74", "#FCA5A5"
+    ];
+    const bars_color_dark = [
+      "#10B981", "#22C55E", "#0EA5E9", "#3B82F6",
+      "#8B5CF6", "#D946EF", "#F59E0B", "#EF4444"
+    ];
+
+    const layoutBase = {
+      title: { text: "Stationary Distribution Across 8 States", x: 0.02, y: 0.95, font: { size: 20, color: "#E5E7EB" } },
+      xaxis: { title: "State", gridcolor: "rgba(255,255,255,0.08)" },
+      yaxis: { title: "Stationary Probability", range: [0,1], gridcolor: "rgba(255,255,255,0.08)" },
+      bargap: 0.15,
+      template: "plotly_dark",
+      height: 480,
+      margin: { l: 20, r: 20, t: 60, b: 20 },
+      transition: { duration: 150, easing: "cubic-in-out" },
+      shapes: [
+        { type: "line", x0: 4.5, x1: 4.5, y0: 0, y1: 1, xref: "x", yref: "paper",
+          line: { dash: "dash", width: 1.2, color: "rgba(255,255,255,0.45)" } }
+      ],
+      annotations: [
+        { x: 2.25, y: 1.04, text: "<b>Forgotten</b>", showarrow: false, font: { size: 14, color: "rgba(255,255,255,0.75)" } },
+        { x: 6.5,  y: 1.04, text: "<b>Memorized</b>", showarrow: false, font: { size: 14, color: "rgba(255,255,255,0.75)" } }
+      ]
+    };
+
+    function render() {
+      // Update outputs
+      $("sVal").textContent = Number($("s").value).toFixed(1);
+      $("pyVal").textContent = Number($("py").value).toFixed(2);
+      $("plyVal").textContent = Number($("ply").value).toFixed(2);
+      $("pnlnyVal").textContent = Number($("pnlny").value).toFixed(2);
+
+      // Sync state
+      state.s = Number($("s").value);
+      state.p_y = Number($("py").value);
+      state.p_l_y = Number($("ply").value);
+      state.p_nl_ny = Number($("pnlny").value);
+      state.vivid = $("vivid").checked;
+
+      const dist = stationaryDistribution(state);
+
+      // KPIs
+      const A = state.p_l_y * state.p_y + state.p_nl_ny * (1 - state.p_y);
+      const PnLY = 1 - state.p_l_y;
+      const PnY = 1 - state.p_y;
+      const sum = dist.reduce((a,b)=>a+b,0);
+      $("kA").textContent = A.toFixed(3);
+      $("kPnLY").textContent = PnLY.toFixed(3);
+      $("kPnY").textContent = PnY.toFixed(3);
+      $("kSum").textContent = sum.toFixed(3);
+
+      // Colors
+      const palette = state.vivid ? bars_color_dark : bars_color_light;
+
+      // Chart
+      const trace = {
+        type: 'bar',
+        x: [1,2,3,4,5,6,7,8],
+        y: dist,
+        marker: { color: palette, line: { color: "rgba(255,255,255,0.25)", width: 0.5 } },
+        hovertemplate: 'State %{x}<br>π = %{y:.5f}<extra></extra>'
+      };
+
+      if (!render._plotted) {
+        Plotly.newPlot('chart', [trace], layoutBase, {displayModeBar:false, responsive:true});
+        render._plotted = true;
+      } else {
+        Plotly.update('chart', { y: [dist], marker: { color: palette } }, {}, [0]);
+      }
+
+      // Table
+      const tbl = $("piTable");
+      tbl.innerHTML = '';
+      const thead = document.createElement('thead');
+      thead.innerHTML = '<tr><th>State</th><th>πᵢ</th></tr>';
+      tbl.appendChild(thead);
+      const tbody = document.createElement('tbody');
+      dist.forEach((v, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${i+1}</td><td>${v.toFixed(6)}</td>`;
+        tbody.appendChild(tr);
+      });
+      tbl.appendChild(tbody);
+    }
+
+    // Controls wiring
+    for (const id of ["s","py","ply","pnlny","vivid"]) {
+      $(id).addEventListener('input', render);
+      $(id).addEventListener('change', render);
+    }
+
+    // Presets
+    document.getElementById('presets').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-preset]');
+      if (!btn) return;
+      const preset = PRESETS[btn.dataset.preset];
+      $("s").value = preset.s;
+      $("py").value = preset.p_y;
+      $("ply").value = preset.p_l_y;
+      $("pnlny").value = preset.p_nl_ny;
+      render();
+    });
+
+    // Share link button (keeps it static-site friendly)
+    document.getElementById('copyLink').addEventListener('click', async () => {
+      const params = new URLSearchParams();
+      params.set('s', $("s").value);
+      params.set('p_y', $("py").value);
+      params.set('p_l_y', $("ply").value);
+      params.set('p_nl_ny', $("pnlny").value);
+      params.set('vivid', $("vivid").checked ? '1' : '0');
+      const url = `${location.origin}${location.pathname}?${params.toString()}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        const btn = document.getElementById('copyLink');
+        const old = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(()=> btn.textContent = old, 1200);
+      } catch (e) {
+        alert(url);
+      }
+    });
+
+    // First render
+    window.addEventListener('load', render);
+  </script>
+</body>
+</html>
